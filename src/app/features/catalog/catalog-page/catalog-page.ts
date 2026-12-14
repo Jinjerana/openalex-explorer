@@ -9,6 +9,7 @@ import { PaperCard } from '../paper-card/paper-card';
 import { PaperCardSkeleton } from '../paper-card-skeleton/paper-card-skeleton';
 import { ErrorState } from '../error-state/error-state';
 import { CatalogFilters } from '../catalog-filters/catalog-filters';
+import { ThemeToggle } from '../../../shared/components/theme-toggle/theme-toggle';
 
 export const SEARCH_TOPIC = 'retrieval augmented generation';
 export const PAGE_SIZE = 12;
@@ -25,7 +26,7 @@ type LoadState = 'loading' | 'error' | 'ready' | 'loading-more' | 'more-error';
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [DecimalPipe, PaperCard, PaperCardSkeleton, ErrorState, CatalogFilters],
+  imports: [DecimalPipe, PaperCard, PaperCardSkeleton, ErrorState, CatalogFilters, ThemeToggle],
   templateUrl: './catalog-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

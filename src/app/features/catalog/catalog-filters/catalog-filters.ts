@@ -45,11 +45,11 @@ export function parseYear(text: string, maxYear: number): number | null {
     <form
       role="search"
       aria-label="Filter papers"
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end"
+      class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end"
       (submit)="submit($event)"
     >
-      <label class="flex flex-col gap-1 text-sm sm:col-span-2 lg:col-span-1">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Search</span>
+      <label class="col-span-full flex flex-col gap-1.5 text-sm">
+        <span class="font-medium text-muted">Search</span>
         <input
           type="search"
           name="search"
@@ -60,8 +60,8 @@ export function parseYear(text: string, maxYear: number): number | null {
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">From year</span>
+      <label class="flex flex-col gap-1.5 text-sm">
+        <span class="font-medium text-muted">From year</span>
         <input
           type="text"
           name="yearFrom"
@@ -76,8 +76,8 @@ export function parseYear(text: string, maxYear: number): number | null {
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">To year</span>
+      <label class="flex flex-col gap-1.5 text-sm">
+        <span class="font-medium text-muted">To year</span>
         <input
           type="text"
           name="yearTo"
@@ -92,8 +92,8 @@ export function parseYear(text: string, maxYear: number): number | null {
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Sort by</span>
+      <label class="col-span-full flex flex-col gap-1.5 text-sm sm:col-span-1">
+        <span class="font-medium text-muted">Sort by</span>
         <select name="sort" (change)="sort.set(selectValue($event))" [class]="fieldClass">
           @for (option of sortOptions; track option.value) {
             <option [value]="option.value" [selected]="option.value === sort()">{{ option.label }}</option>
@@ -101,29 +101,29 @@ export function parseYear(text: string, maxYear: number): number | null {
         </select>
       </label>
 
-      <div class="flex gap-2 sm:col-span-2 lg:col-span-1">
+      <div class="col-span-full flex gap-2 sm:col-span-1">
         <button
           type="submit"
           [disabled]="!!yearError()"
-          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-indigo-600"
+          class="h-11 grow cursor-pointer rounded-lg bg-primary px-6 text-sm font-medium text-on-primary transition-colors motion-reduce:transition-none hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
         >
           Apply
         </button>
         <button
           type="button"
           (click)="reset.emit()"
-          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          class="h-11 grow cursor-pointer rounded-lg border border-field-line bg-surface px-5 text-sm font-medium transition-colors motion-reduce:transition-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           Reset
         </button>
       </div>
 
-      <p id="year-error" data-testid="year-error" class="text-sm text-red-700 sm:col-span-2 lg:col-span-5 dark:text-red-300" aria-live="polite">
+      <p id="year-error" data-testid="year-error" class="col-span-full text-sm text-danger" aria-live="polite">
         {{ yearError() }}
       </p>
 
-      <div class="flex flex-wrap items-center gap-2 text-sm sm:col-span-2 lg:col-span-5">
-        <span id="suggestions-label" class="font-medium text-slate-700 dark:text-slate-300">Try:</span>
+      <div class="col-span-full flex flex-wrap items-center gap-2 text-sm">
+        <span id="suggestions-label" class="font-medium text-muted">Try:</span>
         @for (suggestion of suggestions; track suggestion) {
           <button
             type="button"
@@ -132,11 +132,11 @@ export function parseYear(text: string, maxYear: number): number | null {
             [attr.aria-pressed]="suggestion === query().search"
             [disabled]="!!yearError()"
             (click)="useSuggestion(suggestion)"
-            class="rounded-full border px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+            class="cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
             [class]="
               suggestion === query().search
-                ? 'border-indigo-600 bg-indigo-600 text-white'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                ? 'border-transparent bg-accent font-medium text-on-accent hover:bg-accent-hover'
+                : 'border-line bg-surface text-muted hover:bg-surface-hover hover:text-text'
             "
           >
             {{ suggestion }}
@@ -157,7 +157,7 @@ export class CatalogFilters {
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly suggestions = SUGGESTED_QUERIES;
   protected readonly fieldClass =
-    'rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
+    'h-11 w-full rounded-lg border border-field-line bg-surface px-3 text-base text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
 
   protected readonly search = linkedSignal(() => this.query().search);
   protected readonly yearFrom = linkedSignal(() => this.query().yearFrom?.toString() ?? '');

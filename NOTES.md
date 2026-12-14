@@ -359,3 +359,165 @@ After the review fixes:
 - Read the console errors → none.
 - Reloaded the page and repeated the 1000–1960 steps (script) → 12 of 16, then 16 of 16 papers, and the Load more button was gone.
 - Reloaded the page, typed "2020-", pressed Enter and repeated the 1000–1960 steps (script) → the same correct result, 16 of 16 papers; the "prompt engineering" switch did not happen again.
+
+## Feature 3
+
+### Prompt
+
+Додай перемикач світлої і темної теми.
+Вибрана тема зберігається після перезавантаження сторінки.
+Готово, коли:
+світла тема - білий фон, оранжевий та синій акценти. Ховери - дещо темніші.
+Темна тема - темно.синій фонб дуже темний майже чорний, свєтлий орфнжевий і свєтло синій акценти, ховери чуть темніші. 
+Все нутцерфройдліш, модерн та мінімалістіш.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи англійською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 3 — Light/dark theme switch and minimal redesign
+
+##### Context
+The app follows the system light/dark setting and has no switch. Colors are `slate-*`, `indigo-*` and `dark:` classes repeated in every template. The user wants a switch, a theme that survives a reload, a new palette (light: white with orange and blue; dark: almost black navy with light orange and light blue), slightly darker hovers, and a modern, minimal, user-friendly look.
+
+User decisions:
+- First visit: the system theme. After the first click, the saved choice wins.
+- Blue is the main accent: Apply, links, focus ring. Orange: the selected "Try:" topic and the Open Access badge. The roles are the same in both themes.
+- The switch is one icon button in the header, to the right of the title: moon in light, sun in dark.
+- Wider redesign: spacing, type and layout of the header, filters and cards also change.
+
+##### Step 1 — NOTES.md
+Before coding, add "Feature 3" with Prompt, Plan changes and Plan.
+
+##### Step 2 — Color tokens (`src/styles.css`)
+Define tokens once in Tailwind's `@theme` with CSS `light-dark()`. Templates use `bg-surface`, `text-muted`, `bg-primary` and so on, and the `dark:` classes go away. `html` keeps `color-scheme: light dark`, so native controls and scrollbars follow the theme too.
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `bg` | `#ffffff` | `#050a18` |
+| `surface` / `surface-hover` | `#ffffff` / `#f1f5f9` | `#0b1328` / `#070d1d` |
+| `line` (card borders) | `#e2e8f0` | `#1c2947` |
+| `field-line` (inputs, outlined buttons) | `#7c8ba1` | `#536587` |
+| `text` / `muted` | `#0f172a` / `#475569` | `#e6edf9` / `#9fb0cc` |
+| `primary` / `primary-hover` (blue) | `#1d4ed8` / `#1e40af` | `#7cb8ff` / `#5a9ff0` |
+| `on-primary` | `#ffffff` | `#050a18` |
+| `accent` / `accent-hover` (orange) | `#f97316` / `#ea580c` | `#ffb070` / `#f59a52` |
+| `on-accent` | `#0f172a` | `#050a18` |
+| `badge` / `on-badge` | `#fff7ed` / `#c2410c` | `#2a1a10` / `#ffb070` |
+| `danger` | `#b91c1c` | `#fca5a5` |
+
+I calculated the contrast of the main pairs: all text is at least 4.5:1, field borders at least 3:1. Text on orange is dark, because white on bright orange is hard to read.
+
+##### Step 3 — Theme logic
+- `src/app/core/services/theme.service.ts` (new): `theme` signal (`'light' | 'dark'`) and `toggle()`.
+  - The start value is the saved choice in `localStorage` (`openalex-theme`), otherwise the system theme.
+  - Without a saved choice it follows live changes of the system theme.
+  - `toggle()` saves the choice and sets `color-scheme` on `<html>`.
+  - Blocked storage or an invalid saved value causes no error: same `try/catch` pattern as `response-cache.ts`.
+- `src/index.html`: a small inline script in `<head>` applies the saved theme before the first paint, so there is no flash of the wrong theme.
+- `src/app/shared/components/theme-toggle/theme-toggle.ts` (new): icon button with inline SVG icons, and the label "Switch to dark theme" / "Switch to light theme".
+
+##### Step 4 — Redesign
+All texts, fields and behavior stay the same.
+- **Header** (`catalog-page.html`): no separate header background. Title with tighter letter spacing on the left, switch on the right, topic line below. The filter form follows on the same background, with a thin line under it.
+- **Filters** (`catalog-filters.ts`): Search gets its own full-width row. From year, To year, Sort by and the buttons share the second row. On phones the years sit side by side. Fields and buttons have the same height (44 px). "Try:" topics are quiet pills; the selected one is orange.
+- **Cards** (`paper-card.html`): flat, no shadow, thin border, more padding, larger title. Order: year and badge, title, authors, abstract, then citations under a thin line. Hover: slightly darker card background. Title hover: darker blue plus underline.
+- **Grid**: at most 3 columns instead of 4, so the text has more room.
+- **Load more, skeletons, error box**: same tokens. The error box has a neutral background with red text, and Retry uses the blue button.
+- Short color transitions on hover, turned off with `prefers-reduced-motion`.
+
+##### Step 5 — Tests and docs
+- `theme.service.spec.ts`: system default, saved choice wins, invalid value ignored, toggle saves and sets `color-scheme`, live system change with and without a saved choice, blocked storage.
+- `theme-toggle.spec.ts`: label and icon per theme, click switches.
+- Existing tests stay unchanged.
+- `README.md`: replace "The theme follows the system light/dark setting" and add the new files to the structure.
+
+##### Verification
+1. `npm test`, `npm run test:server` and `npm run build` pass.
+2. In Chrome at http://localhost:4200:
+   - first visit without a saved choice;
+   - switch to each theme, then reload: the theme stays;
+   - computed colors of the background, accents and hovers in both themes;
+   - card, Apply, Reset, topic and Load more hovers;
+   - keyboard: focus ring, Enter and Space on the switch;
+   - selected topic, year error, empty state, error box;
+   - widths of about 400, 768 and 1280 px.
+3. Production build at http://localhost:4000: the saved theme applies after a reload without a flash.
+4. Report what I checked, what I saw, what I did not check, and console errors with their text.
+
+##### Decisions to review
+- `light-dark()` needs Chrome 123, Safari 17.5, Firefox 120 or newer (2024). Older browsers would lose the colors. Reason: each color pair is defined once, and the saved theme applies before the first paint in production too.
+- No way back to "follow the system" in the UI after the first click, because the switch has two states.
+- Tabs that are already open do not sync; they take the new theme after a reload.
+
+##### Not in scope
+- New dependencies, web fonts, a new logo or favicon.
+- No commit unless the user asks.
+
+### Code review
+
+`/code-review` reported no findings, so there was nothing to decide.
+
+### After review
+
+Requests before `/code-review`, after the first report:
+
+1. Check what had not been checked, and add support for old browsers. Done: the colors use the CSS variables `--light` and `--dark` instead of `light-dark()`, which the plan names. The result was not tested in an old browser.
+2. Stop checking. A check in Firefox and an extra unit test for the new CSS variables were therefore not done.
+
+Request after `/code-review`:
+
+1. Show the diff. No fixes were requested.
+
+### Browser check
+
+All checks ran in the installed Chrome without a window (headless), controlled by a script, with a clean profile. Firefox, Safari, old browsers, a real phone and a real screen reader were not checked.
+
+Development server, http://localhost:4200, with the first version of the colors (`light-dark()`):
+
+- Opened the page with a light system theme → white background `rgb(255, 255, 255)`, moon icon, nothing saved.
+- Changed the system theme to dark without a reload → background `rgb(5, 10, 24)`, sun icon, nothing saved.
+- Moved the mouse over Apply, Reset, the topics, a card, Load more and the theme button in both themes → the background changed to the hover color each time, for example Apply from `rgb(29, 78, 216)` to `rgb(30, 64, 175)` in light and from `rgb(124, 184, 255)` to `rgb(90, 159, 240)` in dark.
+- Moved the mouse over a card title → no color change; the cause was probably that the pointer missed the text. The repeated check on the production server is below.
+- Clicked the theme button and reloaded with a light system theme → the page stayed dark, `dark` was saved.
+- Clicked the theme button again and reloaded with a dark system theme → the page stayed light, `light` was saved.
+- Pressed Tab → the theme button got a 2 px blue outline.
+- Pressed Enter, then Space on the theme button → dark theme, then light theme.
+- Set the width to 400, 640, 768 and 1280 px → 1, 2, 2 and 3 card columns, no horizontal scrolling.
+- Entered "20x" into "From year" → "Enter a year between 1000 and 2027.", Apply was disabled.
+- Entered "xqzjvwk" into Search and clicked Apply → "No papers found."
+- Clicked the topic "large language models" → 12 cards, the topic was selected.
+- Clicked Load more → 24 cards, no error box.
+- Replaced the API response with a fake HTTP 500 and clicked Apply → "OpenAlex returned an error (HTTP 500). Please try again." and a Retry button.
+- Clicked the theme button while the error box was visible → the error box in light colors.
+- Read the console → only `Failed to load resource: the server responded with a status of 500 (Internal Server Error)`, caused by the fake response.
+
+Production server, http://localhost:4000, with the first version of the colors (`light-dark()`):
+
+- Clicked the theme button and reloaded while the JS and CSS files were held back, once per theme with the opposite system theme → the background already had the saved theme's color.
+- Moved the mouse over a card title in both themes → darker blue and an underline.
+- Cleared `sessionStorage` and reloaded while the API response was held back → skeleton cards in the light theme.
+- Read the console → no messages.
+
+Production server, http://localhost:4000, after `light-dark()` was replaced:
+
+- Opened the page with a light, then with a dark system theme → the right background, blue and orange colors in both.
+- Changed the system theme to light without a reload → the page became light.
+- Clicked the theme button and reloaded, once per theme with the opposite system theme → the saved theme stayed; the background was right before the JS and CSS files loaded.
+- Read the accessibility tree → the button is named "Switch to dark theme"; the topics report pressed or not pressed.
+- Turned on `prefers-reduced-motion` → no transitions on buttons, cards and titles.
+- Clicked a topic with `prefers-reduced-motion` on while the API response was held back → skeleton cards without animation.
+- Replaced the API response with a fake HTTP 429 and clicked the topic "prompt engineering" → "OpenAlex rate limit reached. Please try again in 4 s." and a disabled Retry button.
+- Waited 4.5 s → "OpenAlex rate limit reached. You can try again now." and an enabled Retry button.
+- Turned the fake response off and clicked Retry → 12 cards.
+- Emulated a phone 390 px wide, reloaded and tapped the theme button → the saved theme changed from dark to light, no horizontal scrolling.
+- Read the console → only `Failed to load resource: the server responded with a status of 429 (Too Many Requests)`, caused by the fake response.

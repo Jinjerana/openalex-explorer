@@ -6,14 +6,14 @@ import { ApiError } from '../../../core/models/api-error';
   template: `
     <div
       role="alert"
-      class="mx-auto flex max-w-xl flex-col items-center gap-4 rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/50"
+      class="mx-auto flex max-w-xl flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-6 text-center"
     >
-      <p data-testid="error-message" class="text-sm text-red-800 dark:text-red-200">{{ message() }}</p>
+      <p data-testid="error-message" class="text-sm text-danger">{{ message() }}</p>
       <button
         type="button"
         [disabled]="secondsLeft() > 0"
         (click)="retry.emit()"
-        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-red-600"
+        class="h-11 cursor-pointer rounded-lg bg-primary px-6 text-sm font-medium text-on-primary transition-colors motion-reduce:transition-none hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
       >
         @if (secondsLeft() > 0) {
           Retry in {{ secondsLeft() }} s

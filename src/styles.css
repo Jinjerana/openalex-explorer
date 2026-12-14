@@ -1,11 +1,45 @@
 @import 'tailwindcss';
 
+/*
+ * Each color has a light and a dark value. One of the switches --light and --dark is `initial`
+ * (its value is used), the other is empty (its value disappears). This does the same as
+ * light-dark(), but also works in browsers without it.
+ */
+@theme {
+  --color-bg: var(--light, #ffffff) var(--dark, #050a18);
+  --color-surface: var(--light, #ffffff) var(--dark, #0b1328);
+  --color-surface-hover: var(--light, #f1f5f9) var(--dark, #070d1d);
+  --color-line: var(--light, #e2e8f0) var(--dark, #1c2947);
+  --color-field-line: var(--light, #7c8ba1) var(--dark, #536587);
+  --color-text: var(--light, #0f172a) var(--dark, #e6edf9);
+  --color-muted: var(--light, #475569) var(--dark, #9fb0cc);
+  --color-primary: var(--light, #1d4ed8) var(--dark, #7cb8ff);
+  --color-primary-hover: var(--light, #1e40af) var(--dark, #5a9ff0);
+  --color-on-primary: var(--light, #ffffff) var(--dark, #050a18);
+  --color-accent: var(--light, #f97316) var(--dark, #ffb070);
+  --color-accent-hover: var(--light, #ea580c) var(--dark, #f59a52);
+  --color-on-accent: var(--light, #0f172a) var(--dark, #050a18);
+  --color-badge: var(--light, #fff7ed) var(--dark, #2a1a10);
+  --color-on-badge: var(--light, #c2410c) var(--dark, #ffb070);
+  --color-danger: var(--light, #b91c1c) var(--dark, #fca5a5);
+}
+
 @layer base {
   html {
+    /* System theme by default. A chosen theme sets the same three properties inline. */
     color-scheme: light dark;
+    --light: initial;
+    --dark: ;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html {
+      --light: ;
+      --dark: initial;
+    }
   }
 
   body {
-    @apply min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply min-h-screen bg-bg text-text antialiased;
   }
 }

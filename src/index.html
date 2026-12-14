@@ -5,6 +5,20 @@
     <title>OpenAlex Explorer</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Apply the saved theme before the first paint. Key and values: see ThemeService.
+      try {
+        const theme = localStorage.getItem('openalex-theme');
+        if (theme === 'light' || theme === 'dark') {
+          const style = document.documentElement.style;
+          style.colorScheme = theme;
+          style.setProperty('--light', theme === 'light' ? 'initial' : ' ');
+          style.setProperty('--dark', theme === 'dark' ? 'initial' : ' ');
+        }
+      } catch {
+        // Storage not available: the system theme applies.
+      }
+    </script>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
   </head>
   <body>

@@ -1,24 +1,27 @@
-<header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-    <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">OpenAlex Explorer</h1>
-    <p data-testid="topic" class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+<header class="border-b border-line">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div class="flex items-center justify-between gap-4">
+      <h1 class="text-3xl font-semibold tracking-tight">OpenAlex Explorer</h1>
+      <app-theme-toggle />
+    </div>
+    <p data-testid="topic" class="mt-2 text-base text-muted">
       @if (query().search) {
-        Papers on: <span class="font-medium text-slate-800 dark:text-slate-200">{{ query().search }}</span>
+        Papers on: <span class="font-medium text-text">{{ query().search }}</span>
       } @else {
         All papers
       }
     </p>
-    <div class="mt-4">
+    <div class="mt-8">
       <app-catalog-filters [query]="query()" (apply)="applyFilters($event)" (reset)="resetFilters()" />
     </div>
   </div>
 </header>
 
-<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" [attr.aria-busy]="state() === 'loading' || state() === 'loading-more'">
+<main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8" [attr.aria-busy]="state() === 'loading' || state() === 'loading-more'">
   @switch (state()) {
     @case ('loading') {
       <p class="sr-only" role="status">Loading papers…</p>
-      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @for (i of skeletons; track i) {
           <app-paper-card-skeleton />
         }
@@ -31,10 +34,10 @@
     }
     @default {
       @if (papers().length) {
-        <p data-testid="result-count" class="mb-4 text-sm text-slate-600 dark:text-slate-400" role="status">
+        <p data-testid="result-count" class="mb-6 text-sm text-muted" role="status">
           Showing {{ papers().length | number }} of {{ total() | number }} papers
         </p>
-        <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (paper of papers(); track paper.id) {
             <li><app-paper-card [paper]="paper" /></li>
           }
@@ -45,7 +48,7 @@
           }
         </ul>
 
-        <div class="mt-8 flex justify-center">
+        <div class="mt-10 flex justify-center">
           @if (state() === 'more-error') {
             @if (error(); as error) {
               <app-error-state [error]="error" (retry)="loadMore()" />
@@ -56,7 +59,7 @@
               data-testid="load-more"
               [disabled]="state() === 'loading-more'"
               (click)="loadMore()"
-              class="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              class="h-11 cursor-pointer rounded-lg border border-field-line bg-surface px-6 text-sm font-medium transition-colors motion-reduce:transition-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
             >
               @if (state() === 'loading-more') {
                 Loading…
@@ -67,7 +70,7 @@
           }
         </div>
       } @else {
-        <p class="text-center text-sm text-slate-600 dark:text-slate-400">No papers found.</p>
+        <p class="text-center text-sm text-muted">No papers found.</p>
       }
     }
   }

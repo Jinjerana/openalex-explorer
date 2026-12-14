@@ -29,7 +29,9 @@ Each card shows:
 While the request runs, the page shows skeleton cards. If the request fails, it shows an error message with a **Retry** button.
 If OpenAlex answers with a rate limit (HTTP 429), the message shows how long to wait, and **Retry** is disabled until then.
 Results are cached for 5 minutes in the browser tab (sessionStorage), so a reload does not call the API again.
-The theme follows the system light/dark setting.
+
+The button at the top right switches between the light and dark theme. Until the first click, the theme follows the system setting. The choice is saved in the browser (localStorage), so it survives a reload.
+The theme does not use the CSS function `light-dark()`, so it adds no browser requirement of its own. Tailwind CSS v4 needs Chrome 111, Safari 16.4, Firefox 128 or newer.
 
 ## Tech stack
 
@@ -67,7 +69,10 @@ src/app/
 │   ├── models/openalex.models.ts  API types and the Paper view model
 │   ├── models/api-error.ts        Classifies HTTP errors, reads the 429 wait time
 │   ├── services/openalex.service.ts  Fetches works and maps them to Paper
-│   └── services/response-cache.ts Short-lived cache in sessionStorage
+│   ├── services/response-cache.ts Short-lived cache in sessionStorage
+│   └── services/theme.service.ts  Light/dark theme, saved in localStorage
+├── shared/components/
+│   └── theme-toggle/              Light/dark theme button
 ├── shared/utils/
 │   ├── abstract.util.ts           Inverted index → text, text truncation
 │   ├── authors.util.ts            First N author names
