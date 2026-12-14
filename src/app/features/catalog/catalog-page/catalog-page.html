@@ -1,0 +1,37 @@
+<header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">OpenAlex Explorer</h1>
+    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+      Papers on: <span class="font-medium text-slate-800 dark:text-slate-200">{{ topic }}</span>
+    </p>
+  </div>
+</header>
+
+<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" [attr.aria-busy]="state() === 'loading'">
+  @switch (state()) {
+    @case ('loading') {
+      <p class="sr-only" role="status">Loading papers…</p>
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @for (i of skeletons; track i) {
+          <app-paper-card-skeleton />
+        }
+      </div>
+    }
+    @case ('error') {
+      @if (error(); as error) {
+        <app-error-state [error]="error" (retry)="load()" />
+      }
+    }
+    @case ('ready') {
+      @if (papers().length) {
+        <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          @for (paper of papers(); track paper.id) {
+            <li><app-paper-card [paper]="paper" /></li>
+          }
+        </ul>
+      } @else {
+        <p class="text-center text-sm text-slate-600 dark:text-slate-400">No papers found.</p>
+      }
+    }
+  }
+</main>
