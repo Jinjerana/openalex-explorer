@@ -128,9 +128,10 @@ describe('OpenAlexService', () => {
         year: 2024,
         authors: ['Ada Lovelace', 'Alan Turing'],
         authorsTruncated: false,
+        allAuthors: ['Ada Lovelace', 'Alan Turing'],
         citationCount: 42,
         isOpenAccess: true,
-        abstractPreview: 'Hello world',
+        abstract: 'Hello world',
         url: 'https://doi.org/10.1/abc',
       },
     ]);
@@ -156,7 +157,7 @@ describe('OpenAlexService', () => {
     expect(papers[0].title).toBe('Untitled');
     expect(papers[0].citationCount).toBe(0);
     expect(papers[0].isOpenAccess).toBe(false);
-    expect(papers[0].abstractPreview).toBe('');
+    expect(papers[0].abstract).toBe('');
   });
 
   it('removes markup from titles', () => {
@@ -168,7 +169,21 @@ describe('OpenAlexService', () => {
     const paper = toPaper(
       work({ abstract_inverted_index: { '<jats:p>Large': [0], 'language': [1], 'models</jats:p>': [2] } }),
     );
-    expect(paper.abstractPreview).toBe('Large language models');
+    expect(paper.abstract).toBe('Large language models');
+  });
+
+  it('keeps the full abstract and all authors', () => {
+    const words = Array.from({ length: 100 }, (_, i) => `word${i}`);
+    const names = ['A', 'B', 'C', 'D', 'E'];
+    const paper = toPaper(
+      work({
+        abstract_inverted_index: Object.fromEntries(words.map((word, i) => [word, [i]])),
+        authorships: names.map((name) => ({ author: { id: name, display_name: name } })),
+      }),
+    );
+    expect(paper.abstract).toBe(words.join(' '));
+    expect(paper.allAuthors).toEqual(names);
+    expect(paper.authors).toEqual(['A', 'B', 'C']);
   });
 
   it('falls back to the OpenAlex URL when the DOI is an empty string', () => {

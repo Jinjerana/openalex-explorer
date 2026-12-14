@@ -1,6 +1,6 @@
 @let p = paper();
 <article
-  class="flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-6 transition-colors motion-reduce:transition-none hover:bg-surface-hover"
+  class="group relative flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-6 transition-colors motion-reduce:transition-none hover:bg-surface-hover"
 >
   <div class="flex items-center justify-between gap-2 text-sm text-muted">
     <span>{{ p.year ?? 'Year unknown' }}</span>
@@ -14,15 +14,16 @@
     }
   </div>
 
-  <h2 class="line-clamp-3 text-lg font-semibold leading-snug tracking-tight">
-    <a
-      [href]="p.url"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="text-primary transition-colors motion-reduce:transition-none hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+  <h2 class="text-lg font-semibold leading-snug tracking-tight">
+    <!-- The ::after layer covers the whole card, so a click anywhere on it presses this button. -->
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      (click)="open.emit()"
+      class="w-full cursor-pointer text-left text-primary transition-colors motion-reduce:transition-none after:absolute after:inset-0 after:rounded-2xl group-hover:text-primary-hover focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary"
     >
-      {{ p.title }}
-    </a>
+      <span class="line-clamp-3">{{ p.title }}</span>
+    </button>
   </h2>
 
   <p data-testid="authors" class="text-sm text-text">
@@ -33,11 +34,7 @@
     }
   </p>
 
-  <p class="grow text-sm leading-relaxed text-muted">
-    {{ p.abstractPreview || 'No abstract available.' }}
-  </p>
-
-  <p class="border-t border-line pt-3 text-sm text-muted">
+  <p class="mt-auto border-t border-line pt-3 text-sm text-muted">
     {{ p.citationCount | number }} {{ p.citationCount === 1 ? 'citation' : 'citations' }}
   </p>
 </article>

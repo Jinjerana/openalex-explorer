@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Paper } from '../../../core/models/openalex.models';
 
@@ -11,4 +11,6 @@ import { Paper } from '../../../core/models/openalex.models';
 })
 export class PaperCard {
   readonly paper = input.required<Paper>();
+  /** Emits when the user clicks the card. */
+  readonly open = output<void>();
 }

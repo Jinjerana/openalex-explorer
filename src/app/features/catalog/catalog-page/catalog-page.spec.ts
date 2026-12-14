@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { OpenAlexWork } from '../../../core/models/openalex.models';
 import { OPENALEX_WORKS_URL } from '../../../core/services/openalex.service';
+import { stubDialog } from '../../../shared/testing/dialog.stub';
 import { CatalogPage, PAGE_SIZE, SEARCH_TOPIC } from './catalog-page';
 
 const work = (id: string): OpenAlexWork => ({
@@ -17,6 +18,8 @@ const work = (id: string): OpenAlexWork => ({
 });
 
 describe('CatalogPage', () => {
+  stubDialog();
+
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -53,6 +56,22 @@ describe('CatalogPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-paper-card').length).toBe(2);
     expect(el.querySelector('app-paper-card-skeleton')).toBeNull();
+  });
+
+  it('opens the details of the clicked paper and removes them on close', async () => {
+    const fixture = await create();
+    expectRequest().flush({ meta: { count: 2, page: 1, per_page: 12 }, results: [work('W1'), work('W2')] });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('dialog')).toBeNull();
+
+    el.querySelectorAll<HTMLButtonElement>('app-paper-card button')[1].click();
+    await fixture.whenStable();
+    expect(el.querySelector('dialog h2')?.textContent).toContain('Paper W2');
+
+    el.querySelector<HTMLButtonElement>('dialog button[aria-label="Close"]')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('dialog')).toBeNull();
   });
 
   it('shows an empty message when there are no results', async () => {

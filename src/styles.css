@@ -39,6 +39,16 @@
     }
   }
 
+  /* Always keep room for the scrollbar, so the page does not shift when a modal window hides it. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  /* The page behind an open modal window does not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   body {
     @apply min-h-screen bg-bg text-text antialiased;
   }

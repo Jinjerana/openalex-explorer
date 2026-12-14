@@ -1,0 +1,51 @@
+@let p = paper();
+<dialog
+  #dialog
+  aria-labelledby="paper-details-title"
+  (close)="closed.emit()"
+  (mousedown)="onMouseDown($event)"
+  (mouseup)="onMouseUp($event)"
+  (click)="onClick()"
+  class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-2xl bg-surface text-text shadow-xl backdrop:bg-black/60"
+>
+  <div class="flex max-h-[85dvh] flex-col rounded-2xl border border-line">
+    <div class="flex shrink-0 justify-end px-4 pt-3">
+      <button
+        type="button"
+        aria-label="Close"
+        (click)="close()"
+        class="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-2xl leading-none text-muted transition-colors motion-reduce:transition-none hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+
+    <div data-testid="details-body" class="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-6 pb-6 pt-1 wrap-break-word">
+      <!-- The title scrolls with the text, so a very long one cannot push the abstract out of view. -->
+      <h2 id="paper-details-title" class="text-xl font-semibold leading-snug tracking-tight">{{ p.title }}</h2>
+
+      <section>
+        <h3 class="text-sm font-medium text-muted">Authors</h3>
+        <p data-testid="details-authors" class="mt-1 text-sm leading-relaxed">
+          {{ p.allAuthors.join(', ') || 'Unknown authors' }}
+        </p>
+      </section>
+
+      <section>
+        <h3 class="text-sm font-medium text-muted">Abstract</h3>
+        <p data-testid="details-abstract" class="mt-1 text-base leading-relaxed">
+          {{ p.abstract || 'No abstract available.' }}
+        </p>
+      </section>
+
+      <a
+        [href]="p.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-block text-sm font-medium text-primary transition-colors motion-reduce:transition-none hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        Open paper
+      </a>
+    </div>
+  </div>
+</dialog>

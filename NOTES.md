@@ -521,3 +521,137 @@ Production server, http://localhost:4000, after `light-dark()` was replaced:
 - Turned the fake response off and clicked Retry → 12 cards.
 - Emulated a phone 390 px wide, reloaded and tapped the theme button → the saved theme changed from dark to light, no horizontal scrolling.
 - Read the console → only `Failed to load resource: the server responded with a status of 429 (Too Many Requests)`, caused by the fake response.
+
+## Feature 4
+
+### Prompt
+
+Додай фічу 3 . деталі картки. клік на картку відкриває модальне вікно з докладнішими даними про елемент. Вікно закривається кнопкою, клавішею Esc і кліком поза ним. У вікні немає undefined, null і порожніх полів.
+у модальному вікні поквзуй назву книги, авторів та опис книги *з основної картки його прибери.
+ Готово коли при кліку на кртку відкривається модальне вікно з зазначеною інформацією.
+  Перевір чи працює при кліку та чи закривіється як треба.
+    Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 4 — Paper details in a modal window
+
+##### Context
+A card shows only a short abstract preview and three authors. The user wants a click on a card to open a modal window with the title, the authors and the abstract. The abstract leaves the card. The window closes with a button, with Esc and with a click outside. It must never show `undefined`, `null` or empty fields.
+
+The prompt says "feature 3", but Feature 3 in `NOTES.md` is the theme switch. This work is Feature 4, as the prompt says for `NOTES.md`.
+
+User decisions:
+- A click anywhere on the card, the title included, opens the window. The link to the paper moves into the window.
+- The window shows only the title, the authors and the abstract (plus the link). Year, citations and the Open Access badge stay only on the card.
+- The window lists all authors that OpenAlex returned. The card keeps the first three and "et al.".
+- When data is missing, the window shows "Unknown authors" or "No abstract available.".
+
+##### Step 1 — NOTES.md
+Before coding, add "Feature 4" with Prompt, Plan changes (in Ukrainian) and Plan.
+
+##### Step 2 — Data
+- `src/app/core/models/openalex.models.ts`, `Paper`: add `allAuthors: string[]`; replace `abstractPreview` with `abstract` (full text).
+- `src/app/core/services/openalex.service.ts`:
+  - `toPaper()` fills `allAuthors` with the existing `mainAuthors(work.authorships, Infinity)` and `abstract` with the existing `stripTags(invertedIndexToText(...))`, without truncation.
+  - The cache key gets a `v2:` prefix. Otherwise, papers cached before the update (up to 5 minutes, same tab) would lack the new fields and break the window.
+- `src/app/shared/utils/abstract.util.ts`: remove `truncateText()` and its tests, because nothing uses it any more.
+- No extra API request: the list response already has all the data.
+
+##### Step 3 — Card (`features/catalog/paper-card/`)
+- Remove the abstract paragraph. The citation line stays at the bottom of the card.
+- The title becomes a `<button>` instead of a link. Its click area covers the whole card (`after:absolute after:inset-0`), so mouse, Tab, Enter and Space all work with one real button.
+- New output `open`, emitted on click. Pointer cursor and a focus ring on the card.
+- `paper-card-skeleton.ts`: remove the three abstract lines, so the skeleton matches the card.
+
+##### Step 4 — Window (new `features/catalog/paper-details/`)
+- Standalone component `PaperDetails`: input `paper`, output `closed`. It uses the native `<dialog>` with `showModal()`. No new dependency. The browser handles Esc, keeps focus inside and returns it to the card after closing.
+- Content: title and a close button (×, `aria-label="Close"`) at the top; below, a scrollable part with the sections "Authors" and "Abstract" and the link "Open paper" (new tab). The dialog is named by the title (`aria-labelledby`).
+- A click on the backdrop closes the window only if the mouse was also pressed there. Selecting text and releasing the mouse outside does not close it.
+- Colors come from the existing theme variables, so both themes work. On a phone, the window has side margins and scrolls inside.
+- `src/styles.css`: while the window is open, the page behind does not scroll.
+- `catalog-page`: signal `selected: Paper | null`; a card click sets it, `closed` clears it.
+
+UI text is in English, like the rest of the app.
+
+##### Step 5 — Tests and docs
+- `paper-card.spec.ts`: the abstract and link checks change to "no abstract" and "a click emits `open`", because this behavior was asked to change.
+- New `paper-details.spec.ts`: content, all authors, fallback texts, link, closing with the button, backdrop click, click inside, drag from inside to outside. jsdom has no `showModal()`, so the tests replace it with a stub; Esc is checked only in the browser.
+- `catalog-page.spec.ts`: a click on a card opens the window, closing removes it.
+- `openalex.service.spec.ts`: new fields, and an abstract over 200 characters stays whole.
+- `README.md`: card contents, the window, the structure list, the `truncateText` mention.
+
+##### Verification
+- `npm test`, `npm run build`.
+- Browser: installed Chrome, controlled by a temporary script outside the repo, against `npm start`:
+  - click on the card body and on the title → the window opens with the right paper;
+  - close with the button, Esc and a click outside; a click inside and a text selection dragged outside do not close it;
+  - Tab and Enter open it; focus returns to the card;
+  - every loaded paper: no `undefined`, `null` or empty section in the window;
+  - a paper without authors and abstract (faked response) → fallback texts;
+  - light and dark theme, 390 px and 1280 px, a long abstract scrolls;
+  - console messages are listed in the report.
+- The report says what was checked, what was seen and what was not checked.
+- No commit unless the user asks.
+
+### Code review
+
+`/code-review` reported three findings, all marked important. All three were reproduced in the browser before the fix. The user decided to fix all of them.
+
+1. `src/styles.css`: on a page too short to scroll, opening the window shifted the page sideways, because the scrollbar gutter was reserved only while the window was open. Decision: fix. Done: `scrollbar-gutter: stable` is now always set on `html`.
+2. `paper-details.ts`: the window closed when the mouse was pressed outside it and released inside it. Decision: fix. Done: the window closes only if the mouse was both pressed and released outside; a unit test was added.
+3. `paper-details.html`: a very long title on a small screen left almost no room for the authors, the abstract and the link, because the title did not scroll. Decision: fix. Done: the title scrolls with the text, and only the close button stays fixed at the top. The line under the title was removed.
+
+### After review
+
+1. Fix all three problems found by `/code-review`. Done, see above.
+
+No explanations were requested.
+
+### Browser check
+
+All checks ran in the installed Chrome without a window (headless), controlled by a script, with a clean profile, on a development server at http://localhost:4300. Firefox, Safari, a real phone, a real screen reader, the production server and opening the "Open paper" link were not checked.
+
+Real OpenAlex data, 1280 × 900 px. These checks ran before the review fixes and again after them, with the same results:
+
+- Opened the page → 12 cards without an abstract.
+- Clicked the body of a card → the window opened with the title of that card, the focus was on the close button, the page did not shift.
+- Clicked the × button → the window closed, the focus returned to the card.
+- Clicked the title of a card → the window opened with the right paper, no new tab.
+- Pressed Esc → the window closed, the focus returned to the card.
+- Pressed Enter on the focused card → the window opened.
+- Clicked inside the window → it stayed open.
+- Selected text inside the window and released the mouse outside → it stayed open.
+- Turned the mouse wheel over the area outside the window → the page behind did not scroll.
+- Clicked outside the window → it closed.
+- Pressed Tab to the next card, then Space → a blue outline around the card, then the window opened with the right paper.
+- Pressed Tab four times in the open window → the focus moved between "Open paper", the browser itself and the close button, never to the page behind.
+- Clicked Load more, then opened each of the 24 cards and closed each window with Esc → the right title each time, no `undefined`, `null` or empty fields; one paper showed "No abstract available."
+- Changed the system theme to dark and clicked a card → the window in dark colors.
+- Read the console → no errors, only `[vite] connecting...`, `[vite] connected.` and `Angular is running in development mode.`
+
+Fake API response, 390 × 800 px, before and after the review fixes:
+
+- Clicked a card of a paper without any data → "Untitled", "Unknown authors", "No abstract available." and a link to the OpenAlex page.
+- Clicked a card of a paper with a long title, 100 authors and 900 words of abstract → the window fit the screen, no horizontal scrolling.
+- Turned the mouse wheel over that window → its text scrolled to the end.
+- Read the console → no errors, only the same three messages.
+
+Fake API response, the three review findings:
+
+- Clicked a card on a page too short to scroll (1280 × 1400 px) → before the fix the page moved 7.5 px to the left; after it, no shift.
+- Pressed the mouse outside the window and released it on the abstract → before the fix the window closed; after it, the window stayed open.
+- Clicked a card with a title of about 500 characters at 390 × 800 px → the scrollable area was 134 px high before the fix and 626 px after it.
+- Did the same at 800 × 390 px → 60.5 px before the fix and 277.5 px after it.
+- Turned the mouse wheel over the window at both sizes → the "Open paper" link was reachable, before and after the fix.
+- Read the console → no errors, only the same three messages.

@@ -11,7 +11,7 @@ import {
 } from '../models/openalex.models';
 import { toApiError } from '../models/api-error';
 import { ResponseCache } from './response-cache';
-import { invertedIndexToText, truncateText } from '../../shared/utils/abstract.util';
+import { invertedIndexToText } from '../../shared/utils/abstract.util';
 import { mainAuthors } from '../../shared/utils/authors.util';
 import { stripTags } from '../../shared/utils/markup.util';
 
@@ -44,7 +44,8 @@ export class OpenAlexService {
    */
   getWorks(query: WorksQuery, cursor = FIRST_CURSOR, perPage = 12): Observable<WorksPage> {
     const params = worksParams(query, cursor, perPage);
-    const cacheKey = `${OPENALEX_WORKS_URL}?${params.toString()}`;
+    // Change the version when `Paper` changes, so entries with the old shape are not used.
+    const cacheKey = `v2:${OPENALEX_WORKS_URL}?${params.toString()}`;
 
     const cached = this.cache.get<WorksPage>(cacheKey);
     if (cached) {
@@ -124,9 +125,10 @@ export function toPaper(work: OpenAlexWork): Paper {
     year: work.publication_year,
     authors: authors.names,
     authorsTruncated: authors.truncated,
+    allAuthors: mainAuthors(work.authorships, Infinity).names,
     citationCount: work.cited_by_count ?? 0,
     isOpenAccess: work.open_access?.is_oa ?? false,
-    abstractPreview: truncateText(stripTags(invertedIndexToText(work.abstract_inverted_index))),
+    abstract: stripTags(invertedIndexToText(work.abstract_inverted_index)),
     // `||` also skips an empty DOI string, which would otherwise link back to the app.
     url: work.doi?.trim() || work.id,
   };

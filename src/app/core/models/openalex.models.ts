@@ -40,11 +40,14 @@ export interface Paper {
   id: string;
   title: string;
   year: number | null;
+  /** The first authors, shown on the card. */
   authors: string[];
   authorsTruncated: boolean;
+  allAuthors: string[];
   citationCount: number;
   isOpenAccess: boolean;
-  abstractPreview: string;
+  /** Full plain text; empty when OpenAlex has no abstract. */
+  abstract: string;
   url: string;
 }
 

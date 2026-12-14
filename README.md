@@ -19,12 +19,13 @@ Changes apply when you click **Apply** (or press Enter). **Reset** restores the 
 
 Each card shows:
 
-- the title (it opens the paper's DOI, or its OpenAlex page, in a new tab);
+- the title;
 - the publication year;
 - the first three authors (then "et al.");
-- a short abstract preview;
 - the citation count;
 - an "Open Access" badge for open access papers.
+
+A click on a card opens a modal window with the title, all authors that OpenAlex returned, the full abstract, and an **Open paper** link (the paper's DOI, or its OpenAlex page, in a new tab). If OpenAlex has no authors or no abstract, the window says so. The × button, Esc, or a click outside closes the window.
 
 While the request runs, the page shows skeleton cards. If the request fails, it shows an error message with a **Retry** button.
 If OpenAlex answers with a rate limit (HTTP 429), the message shows how long to wait, and **Retry** is disabled until then.
@@ -74,13 +75,14 @@ src/app/
 ├── shared/components/
 │   └── theme-toggle/              Light/dark theme button
 ├── shared/utils/
-│   ├── abstract.util.ts           Inverted index → text, text truncation
+│   ├── abstract.util.ts           Inverted index → text
 │   ├── authors.util.ts            First N author names
 │   └── markup.util.ts             Removes HTML/JATS tags from titles and abstracts
 └── features/catalog/
     ├── catalog-page/              Header, grid, Load more, loading / error / empty states
     ├── catalog-filters/           Search, year range, sort form and suggested queries
     ├── paper-card/                One paper card
+    ├── paper-details/            Modal window with the paper's details
     ├── paper-card-skeleton/       Loading placeholder card
     └── error-state/               Error message, rate-limit countdown, Retry button
 ```
@@ -90,7 +92,7 @@ src/app/
 - Endpoint: `GET https://api.openalex.org/works?search=retrieval augmented generation&per-page=12`. The browser calls `/api/works`; a proxy forwards it (see below).
 - Filters map to OpenAlex params: `search`, `filter=publication_year:2020-2024` (or `>2019`, `<2025` for one bound), and `sort=relevance_score:desc`, `cited_by_count:desc` or `publication_date:desc`. OpenAlex rejects relevance sort without search text, so the app then sends no `sort`. Paging uses `cursor` and `per-page=12`: the first request sends `cursor=*`, and Load more sends `meta.next_cursor` from the previous response. Cursor paging has no 10,000-result limit, and a cached page is always continued from its own cursor.
 - The app adds `select=id,doi,display_name,publication_year,authorships,cited_by_count,open_access,abstract_inverted_index`, so the API returns only the fields it uses.
-- OpenAlex does not return abstracts as plain text. It returns `abstract_inverted_index`, which maps each word to its positions. `invertedIndexToText` places each word at its positions and joins them in order. `truncateText` then cuts the result to about 200 characters at a word boundary.
+- OpenAlex does not return abstracts as plain text. It returns `abstract_inverted_index`, which maps each word to its positions. `invertedIndexToText` places each word at its positions and joins them in order.
 - Requests without a key share a small free daily budget per IP address, and anonymous search can be rate-limited (HTTP 429). A free API key avoids this.
 
 ## OpenAlex API key and proxy

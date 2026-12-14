@@ -6,6 +6,7 @@ import { Paper, WorksPage, WorksQuery } from '../../../core/models/openalex.mode
 import { ApiError } from '../../../core/models/api-error';
 import { FIRST_CURSOR, OpenAlexService } from '../../../core/services/openalex.service';
 import { PaperCard } from '../paper-card/paper-card';
+import { PaperDetails } from '../paper-details/paper-details';
 import { PaperCardSkeleton } from '../paper-card-skeleton/paper-card-skeleton';
 import { ErrorState } from '../error-state/error-state';
 import { CatalogFilters } from '../catalog-filters/catalog-filters';
@@ -26,7 +27,7 @@ type LoadState = 'loading' | 'error' | 'ready' | 'loading-more' | 'more-error';
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [DecimalPipe, PaperCard, PaperCardSkeleton, ErrorState, CatalogFilters, ThemeToggle],
+  imports: [DecimalPipe, PaperCard, PaperDetails, PaperCardSkeleton, ErrorState, CatalogFilters, ThemeToggle],
   templateUrl: './catalog-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,6 +42,8 @@ export class CatalogPage implements OnInit {
   protected readonly papers = signal<Paper[]>([]);
   protected readonly total = signal(0);
   protected readonly error = signal<ApiError | null>(null);
+  /** The paper shown in the modal window; null when the window is closed. */
+  protected readonly selected = signal<Paper | null>(null);
   /** Cursor for the next page; null after the last page. */
   private readonly nextCursor = signal<string | null>(null);
   /** Works received so far, duplicates included, so skipped duplicates cannot keep "Load more" alive. */

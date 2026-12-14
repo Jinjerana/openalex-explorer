@@ -39,7 +39,7 @@
         </p>
         <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (paper of papers(); track paper.id) {
-            <li><app-paper-card [paper]="paper" /></li>
+            <li><app-paper-card [paper]="paper" (open)="selected.set(paper)" /></li>
           }
           @if (state() === 'loading-more') {
             @for (i of skeletons; track i) {
@@ -75,3 +75,7 @@
     }
   }
 </main>
+
+@if (selected(); as paper) {
+  <app-paper-details [paper]="paper" (closed)="selected.set(null)" />
+}

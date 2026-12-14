@@ -17,18 +17,3 @@ export function invertedIndexToText(index: AbstractInvertedIndex | null | undefi
   // Skip holes in case the index has missing positions.
   return words.filter((word) => word !== undefined).join(' ');
 }
-
-/**
- * Collapses whitespace and shortens text to at most `max` characters (plus the ellipsis),
- * cutting at the last word boundary.
- */
-export function truncateText(text: string, max = 200): string {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= max) {
-    return clean;
-  }
-  const cut = clean.slice(0, max + 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  const base = lastSpace > 0 ? cut.slice(0, lastSpace) : clean.slice(0, max);
-  return `${base.replace(/[\s.,;:!?-]+$/, '')}…`;
-}
