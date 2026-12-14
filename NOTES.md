@@ -205,3 +205,157 @@ Replace the CLI README. It covers what the app does, the requirements (Node ≥2
 - Clicked Retry → 12 cards, no error box.
 - Read the console errors → none.
 - Reloaded http://localhost:4200 to remove the fake `fetch` → result not checked.
+
+## Feature 2
+
+### Prompt
+
+Додай над каталогом поле пошуку за ключовими словами (назва, анотація і повний текст статті).
+Якщо пошук іде через API, використай наявну функцію запиту з `src/app/core/services/openalex.service.ts`.
+Коли нічого не знайдено, сторінка показує повідомлення про це. Готово коли можна вибрати запит на пошук і шукати
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 2» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи англійською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 2 — Search, filters, Load more and query suggestions
+
+##### Context
+Feature 1 shows 12 papers for a fixed topic. The working copy (not committed) already has these Feature 2 parts:
+- a filter form: search text, publication year range, sort order;
+- server-side filtering through OpenAlex params;
+- "Load more" and "Showing N of M papers";
+- the empty state "No papers found.".
+
+User decisions:
+- Filters: search text, year range, sort order (Relevance, Most cited, Newest). No Open Access filter.
+- Filtering runs on the OpenAlex server, not on the loaded cards.
+- "Load more" is in scope.
+- Filter state is not kept in the URL.
+- "Choose a search query" means the free-text field plus suggested queries.
+- The empty-state text stays "No papers found.".
+- The plan describes the existing code and adds only what is missing. The code is not rewritten.
+
+##### Step 1 — Existing implementation (keep as is)
+**core/**
+- `models/openalex.models.ts`: `SortOrder`, `WorksQuery { search, yearFrom, yearTo, sort }` and `WorksPage { papers, total }`.
+- `services/openalex.service.ts`:
+  - `getWorks(query, page = 1, perPage = 12): Observable<WorksPage>`;
+  - `worksParams()` builds `search` (trimmed, omitted when empty), `filter=publication_year:A-B` (`>A-1` or `<B+1` for one bound), `sort`, `page`, `per-page` and `select`;
+  - relevance sort without search text sends no `sort`, because OpenAlex rejects it;
+  - `MAX_PAGED_RESULTS = 10000`;
+  - the cache key includes all params.
+
+**features/catalog/**
+- `catalog-filters/`:
+  - the form has Search, From year, To year and Sort by, with Apply and Reset buttons;
+  - changes apply only on submit;
+  - year validation allows 1000 to next year, and "From" must not be after "To"; an error disables Apply;
+  - the fields reset when the applied query changes.
+- `catalog-page/`:
+  - the default query is "retrieval augmented generation", sorted by relevance;
+  - the header shows the topic, or "All papers" when the search is empty;
+  - Load more appends the next page, skips duplicates, and stops at the total or at 10,000;
+  - if Load more fails, the cards stay and the error box shows below them; Retry loads the same page.
+
+##### Step 2 — Query suggestions (new)
+- In `catalog-filters`, add a row "Try:" below the form. It has buttons for:
+  - "retrieval augmented generation"
+  - "large language models"
+  - "LLM agents"
+  - "vector databases"
+  - "prompt engineering"
+- A click puts the text into Search and submits the form, like Apply. Year range and sort keep their current field values.
+- The buttons are disabled while there is a year error.
+- The button that matches the applied search gets `aria-pressed="true"` and a highlighted style.
+- The list is a constant `SUGGESTED_QUERIES` in `catalog-filters.ts`.
+
+##### Step 3 — Tests (Vitest)
+- `catalog-filters.spec.ts`:
+  - all suggestions render;
+  - a click emits the query with that search text and the current year and sort;
+  - the matching suggestion has `aria-pressed="true"`;
+  - the buttons are disabled when there is a year error.
+- `catalog-page.spec.ts`: a suggestion click sends a request with that `search` and `page=1`.
+- Existing tests stay unchanged, including the empty-state test ("No papers found.").
+
+##### Step 4 — Docs
+- `README.md`: describe the suggestions.
+- `NOTES.md`: before coding, create the "Feature 2" section with Prompt, Plan changes and Plan.
+
+##### Verification
+1. `npm test`, `npm run build` and `npm run test:server` pass.
+2. In Chrome at http://localhost:4200, check:
+   - the default load;
+   - a suggestion click (new topic, request with `page=1`);
+   - free text plus Apply;
+   - a year range with sort;
+   - Load more;
+   - the year error;
+   - Reset;
+   - a query with no results, for example the search "xqzjvwk" → "No papers found." and no Load more;
+   - the console errors.
+3. Report what I checked, what I saw, what I did not check, and any console errors with their text.
+
+##### Not in scope
+- URL state, Open Access filter, debounce or live search.
+- No commit unless the user asks.
+
+### Code review
+
+`/code-review` reported 4 findings, all marked important. Decision for all four: fix them with option B (cursor paging for findings 1, 2 and 4, plus the year-field fix for finding 3).
+
+1. **Load more fails near 10,000 results** (`src/app/features/catalog/catalog-page/catalog-page.ts:46`): `hasMore` compared the number of loaded papers with 10,000, but OpenAlex limits page × per-page, so page 834 (10,008 items) would be rejected. Decision: fix with cursor paging. Done: `getWorks()` takes a cursor instead of a page number, and the 10,000 limit was removed.
+2. **Load more can stay visible and do nothing** (`src/app/features/catalog/catalog-page/catalog-page.ts:78`): `hasMore` counted papers after duplicates were removed, so it might never reach the total. Decision: fix. Done: the button hides when there is no next cursor, or when the number of received works, duplicates included, reaches the total.
+3. **A mistyped year is dropped without an error** (`src/app/features/catalog/catalog-filters/catalog-filters.ts:59`): with `type="number"` the browser reports text such as `2020-` as an empty value, and `1e3` passed as the year 1000. Decision: fix. Done: the fields are `type="text"`, and a year must be exactly four digits.
+4. **Load more can skip papers because of the cache** (`src/app/core/services/openalex.service.ts:49`): page 1 could come from an old cache entry while page 2 came live. Decision: fix with cursor paging. Done: a cached page keeps its own next cursor, and Load more continues from it.
+
+OpenAlex allows a cursor past the first page only with an API key. Decision: keep cursor paging without a fallback (option 1), so Load more does not work without a key. This is documented in `README.md`.
+
+### After review
+
+1. Fix the findings with option B: cursor paging plus the year-field fix.
+2. Keep cursor paging as is (option 1) after the API-key requirement was found, without a fallback to page numbers.
+
+### Browser check
+
+All checks ran at http://localhost:4200 (dev server). "Script" means that a page script set the fields and clicked the buttons.
+
+Before the query suggestions were added:
+
+- Opened the page → an error overlay "NG8004: No pipe found with name 'number'" over the skeleton cards.
+- Reloaded the page → no overlay, the filter form, "Showing 12 of 279,557 papers".
+- Typed 2023 and 2024 into the year fields, selected "Most cited" and clicked Apply → "Showing 12 of 45,607 papers"; the first three cards had 58,068, 32,566 and 15,898 citations.
+- Clicked Load more (script) → 24 cards, 24 unique links.
+- Typed 2025 into "From year" with 2024 in "To year" → "From year" must not be after "To year"; Apply was disabled.
+- Clicked Reset (script) → empty "From year", Relevance sort, "Showing 12 of 279,557 papers".
+- Read the console errors → none.
+
+After the query suggestions were added:
+
+- Reloaded the page → the "Try:" row with 5 suggestions, "retrieval augmented generation" highlighted, no errors in the console messages.
+- Clicked "LLM agents" → "Papers on: LLM agents", the Search field filled in, "Showing 12 of 258,778 papers".
+- Typed "xqzjvwk" into Search and pressed Enter → "No papers found." and no Load more button.
+- Set the years 2020–2022 and Newest, then clicked "vector databases" (script) → "Showing 12 of 406,787 papers", all 12 cards from 2022.
+- Clicked Load more (script) → 24 cards, 24 unique links, all from 2020–2022.
+- Set "From year" to 2030 (script) → "Enter a year between 1000 and 2027."; Apply and all suggestions were disabled.
+- Clicked Reset (script) → the default topic, Relevance sort, "Showing 12 of 279,557 papers".
+- Read the console errors → none.
+
+After the review fixes:
+
+- Reloaded the page and clicked Load more twice (script) → 12, 24, then 36 cards, all unique.
+- Typed "2020-" into "From year" and pressed Enter → "Enter a year between 1000 and 2027."; the list still showed 36 papers.
+- Set the years 1000–1960, clicked Apply, then Load more (script) → "Showing 12 of 16 papers", then 0 cards; a screenshot showed the topic "prompt engineering" with 14,427 papers, which the script had not clicked. Cause unknown.
+- Read the console errors → none.
+- Reloaded the page and repeated the 1000–1960 steps (script) → 12 of 16, then 16 of 16 papers, and the Load more button was gone.
+- Reloaded the page, typed "2020-", pressed Enter and repeated the 1000–1960 steps (script) → the same correct result, 16 of 16 papers; the "prompt engineering" switch did not happen again.

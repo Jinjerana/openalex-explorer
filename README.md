@@ -3,6 +3,20 @@
 A catalog of scientific papers from the public [OpenAlex API](https://docs.openalex.org/).
 On load, the app fetches 12 papers about **retrieval augmented generation** and shows them as cards.
 
+Above the cards, a filter form lets you change:
+
+- the search text (leave it empty to see all papers);
+- the publication year range ("From year", "To year");
+- the sort order: Relevance, Most cited, or Newest.
+
+Below the form, **Try:** buttons search for a suggested topic in one click (retrieval augmented generation, large language models, LLM agents, vector databases, prompt engineering). They keep the current year range and sort order. The button for the current topic is highlighted.
+
+Changes apply when you click **Apply** (or press Enter). **Reset** restores the defaults. OpenAlex filters and sorts on the server, so the results cover all matching papers, not only the loaded ones. The filters are not kept in the URL; a reload resets them.
+
+**Load more** adds the next 12 papers. The page shows "Showing N of M papers". The button disappears after the last page.
+
+**Load more needs an OpenAlex API key** (see below). The app uses cursor paging, and OpenAlex allows a cursor past the first page only with a key. Without a key, the first page, filters and suggestions work, but Load more shows an OpenAlex error.
+
 Each card shows:
 
 - the title (it opens the paper's DOI, or its OpenAlex page, in a new tab);
@@ -59,7 +73,8 @@ src/app/
 │   ├── authors.util.ts            First N author names
 │   └── markup.util.ts             Removes HTML/JATS tags from titles and abstracts
 └── features/catalog/
-    ├── catalog-page/              Header, grid, loading / error / empty states
+    ├── catalog-page/              Header, grid, Load more, loading / error / empty states
+    ├── catalog-filters/           Search, year range, sort form and suggested queries
     ├── paper-card/                One paper card
     ├── paper-card-skeleton/       Loading placeholder card
     └── error-state/               Error message, rate-limit countdown, Retry button
@@ -68,6 +83,7 @@ src/app/
 ## OpenAlex API notes
 
 - Endpoint: `GET https://api.openalex.org/works?search=retrieval augmented generation&per-page=12`. The browser calls `/api/works`; a proxy forwards it (see below).
+- Filters map to OpenAlex params: `search`, `filter=publication_year:2020-2024` (or `>2019`, `<2025` for one bound), and `sort=relevance_score:desc`, `cited_by_count:desc` or `publication_date:desc`. OpenAlex rejects relevance sort without search text, so the app then sends no `sort`. Paging uses `cursor` and `per-page=12`: the first request sends `cursor=*`, and Load more sends `meta.next_cursor` from the previous response. Cursor paging has no 10,000-result limit, and a cached page is always continued from its own cursor.
 - The app adds `select=id,doi,display_name,publication_year,authorships,cited_by_count,open_access,abstract_inverted_index`, so the API returns only the fields it uses.
 - OpenAlex does not return abstracts as plain text. It returns `abstract_inverted_index`, which maps each word to its positions. `invertedIndexToText` places each word at its positions and joins them in order. `truncateText` then cuts the result to about 200 characters at a word boundary.
 - Requests without a key share a small free daily budget per IP address, and anonymous search can be rate-limited (HTTP 429). A free API key avoids this.
@@ -79,7 +95,7 @@ The browser never talks to OpenAlex directly. It calls `/api/works` on the same 
 - **Development** (`npm start`): the Angular dev-server proxy, configured in `proxy.conf.mjs`.
 - **Production** (`npm run build`, then `npm run serve:prod`): `server/server.mjs`, a small Node server with no dependencies. It serves `dist/openalex-explorer/browser` and proxies `/api`. Settings: `PORT` (default 4000) and `OPENALEX_API_KEY`.
 - Both proxies forward only `/works`, so the key cannot be used for other OpenAlex endpoints. They pass status codes, the JSON body and `Retry-After` through, so the rate-limit message works.
-- Without a key, both proxies forward requests anonymously, and the app still works.
+- Without a key, both proxies forward requests anonymously. The app still works, except Load more.
 
 Set up the key:
 

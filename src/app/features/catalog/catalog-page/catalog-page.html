@@ -1,13 +1,20 @@
 <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
   <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">OpenAlex Explorer</h1>
-    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-      Papers on: <span class="font-medium text-slate-800 dark:text-slate-200">{{ topic }}</span>
+    <p data-testid="topic" class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+      @if (query().search) {
+        Papers on: <span class="font-medium text-slate-800 dark:text-slate-200">{{ query().search }}</span>
+      } @else {
+        All papers
+      }
     </p>
+    <div class="mt-4">
+      <app-catalog-filters [query]="query()" (apply)="applyFilters($event)" (reset)="resetFilters()" />
+    </div>
   </div>
 </header>
 
-<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" [attr.aria-busy]="state() === 'loading'">
+<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" [attr.aria-busy]="state() === 'loading' || state() === 'loading-more'">
   @switch (state()) {
     @case ('loading') {
       <p class="sr-only" role="status">Loading papers…</p>
@@ -22,13 +29,43 @@
         <app-error-state [error]="error" (retry)="load()" />
       }
     }
-    @case ('ready') {
+    @default {
       @if (papers().length) {
+        <p data-testid="result-count" class="mb-4 text-sm text-slate-600 dark:text-slate-400" role="status">
+          Showing {{ papers().length | number }} of {{ total() | number }} papers
+        </p>
         <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           @for (paper of papers(); track paper.id) {
             <li><app-paper-card [paper]="paper" /></li>
           }
+          @if (state() === 'loading-more') {
+            @for (i of skeletons; track i) {
+              <li><app-paper-card-skeleton /></li>
+            }
+          }
         </ul>
+
+        <div class="mt-8 flex justify-center">
+          @if (state() === 'more-error') {
+            @if (error(); as error) {
+              <app-error-state [error]="error" (retry)="loadMore()" />
+            }
+          } @else if (hasMore()) {
+            <button
+              type="button"
+              data-testid="load-more"
+              [disabled]="state() === 'loading-more'"
+              (click)="loadMore()"
+              class="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              @if (state() === 'loading-more') {
+                Loading…
+              } @else {
+                Load more
+              }
+            </button>
+          }
+        </div>
       } @else {
         <p class="text-center text-sm text-slate-600 dark:text-slate-400">No papers found.</p>
       }

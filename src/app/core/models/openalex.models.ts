@@ -30,7 +30,8 @@ export interface OpenAlexWork {
 }
 
 export interface OpenAlexResponse {
-  meta: { count: number; page: number | null; per_page: number };
+  /** `next_cursor` is set only for cursor paging; it is null after the last page. */
+  meta: { count: number; page: number | null; per_page: number; next_cursor?: string | null };
   results: OpenAlexWork[];
 }
 
@@ -45,4 +46,23 @@ export interface Paper {
   isOpenAccess: boolean;
   abstractPreview: string;
   url: string;
+}
+
+export type SortOrder = 'relevance' | 'cited' | 'newest';
+
+/** What the user asks for. OpenAlex filters and sorts on the server. */
+export interface WorksQuery {
+  /** Free text; empty means all works. */
+  search: string;
+  yearFrom: number | null;
+  yearTo: number | null;
+  sort: SortOrder;
+}
+
+/** One page of results, the total number of matching works, and the cursor for the next page. */
+export interface WorksPage {
+  papers: Paper[];
+  total: number;
+  /** Pass to `getWorks` to get the next page; null when there are no more pages. */
+  nextCursor: string | null;
 }
